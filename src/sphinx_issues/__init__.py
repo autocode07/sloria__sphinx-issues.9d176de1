@@ -37,38 +37,25 @@ def _get_default_group_and_project(
     """
     Get the default group/project or None if not set
     """
-    old_config = getattr(config, "issues_github_path", None)
+    # Check new config option first
     new_config = getattr(config, "issues_default_group_project", None)
-
-    if old_config and new_config:
-        raise ValueError(
-            "Both 'issues_github_path' and 'issues_default_group_project' are set, even"
-            " though they define the same setting.  "
-            "Please only define one of these."
-        )
-    group_and_project = new_config or old_config
-
-    if group_and_project:
-        assert isinstance(group_and_project, str)
-        try:
-            group, project = group_and_project.split("/", maxsplit=1)
-            return group, project
-        except ValueError as e:
-            raise ValueError(
-                "`issues_github_path` or `issues_default_group_project` needs to "
-                "define a value in the form of `<group or user>/<project>` "
-                f"but `{config}` was given."
-            ) from e
-
-    # If group and project was not set, we need to look for it within the github url
-    # for backward compatibility
-    if not group_and_project:
-        uri = getattr(config, uri_config_option)
-        if uri:
-            match = GITHUB_USER_RE.match(uri)
-            if match:
-                return match.groups()[0], match.groups()[1]
-
+    if new_config:
+        parts = new_config.split("/", 1)
+        if len(parts) == 2:
+            return (parts[0], parts[1])
+    
+    # Fall back to old config option
+    old_config = getattr(config, "issues_github_path", None)
+    if old_config:
+        # Check if it's a GitHub URL
+        github_match = GITHUB_USER_RE.match(old_config)
+        if github_match:
+            return (github_match.group(1), github_match.group(2))
+        # Otherwise assume it's in "group/project" format
+        parts = old_config.split("/", 1)
+        if len(parts) == 2:
+            return (parts[0], parts[1])
+    
     return None
 
 
