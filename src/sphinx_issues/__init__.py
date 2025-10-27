@@ -140,18 +140,6 @@ def _get_uri(
     url_vars = {"n": number}
 
     config_group_and_project = _get_default_group_and_project(config, uri_config_option)
-    if group_and_project:
-        # Group and Project defined by call
-        if config_group_and_project:
-            to_replace = "/".join(config_group_and_project)
-            if to_replace in format_string:
-                # Backward compatibility, replace default group/project
-                # with {group}/{project}
-                format_string = format_string.replace(to_replace, "{group}/{project}")
-        (url_vars["group"], url_vars["project"]) = group_and_project
-    elif config_group_and_project:
-        # If not defined by call use the default if given
-        (url_vars["group"], url_vars["project"]) = config_group_and_project
 
     try:
         return format_string.format(**url_vars)
