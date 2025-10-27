@@ -205,7 +205,9 @@ class IssueRole:
         self.pre_format_text = pre_format_text or self.default_pre_format_text
 
     @staticmethod
+    @staticmethod
     def default_pre_format_text(config: Config, text: str) -> str:
+        """TODO: Implement this function"""
         return text
 
     def format_text(self, config: Config, issue_no: str) -> str:
