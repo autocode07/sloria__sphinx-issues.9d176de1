@@ -231,23 +231,14 @@ class IssueRole:
         has_explicit_title, title, target = split_explicit_title(issue_no)
 
         if has_explicit_title:
-            issue_no = str(target)
+            pass
 
         repo_match = self.EXTERNAL_REPO_REGEX.match(issue_no)
 
         if repo_match:
-            # External repo
-            group, project, original_separator, issue_no = repo_match.groups()
             text = f"{group}/{project}{self.format_text(config, issue_no)}"
-            ref = _get_uri(
-                self.uri_config,
-                config,
-                issue_no,
-                (group, project),
-            )
         else:
             text = self.format_text(config, issue_no)
-            ref = _get_uri(self.uri_config, config, issue_no)
         if has_explicit_title:
             return nodes.reference(text=title, refuri=ref, **options)
         else:
