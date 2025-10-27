@@ -186,88 +186,99 @@ def cwe_role(name, rawtext, text, lineno, inliner, options=None, content=None):
 
 
 class IssueRole:
-    # Symbols used to separate and issue/pull request/merge request etc
-    # i.e
-    #   - group/project#2323 for issues
-    #   - group/project!1234 for merge requests (in gitlab)
-    #   - group/project@adbc1234 for commits
-    ELEMENT_SEPARATORS = "#@!"
+    ELEMENT_SEPARATORS = '#@!'
+    EXTERNAL_REPO_REGEX = re.compile(
+        f'^(\\w+)/(.+)([{ELEMENT_SEPARATORS}])([\\w]+)$')
 
-    EXTERNAL_REPO_REGEX = re.compile(rf"^(\w+)/(.+)([{ELEMENT_SEPARATORS}])([\w]+)$")
-
-    def __init__(
-        self,
-        config_prefix: str,
-        pre_format_text: Callable[[Config, str], str] = None,
-    ):
-        self.uri_config = f"{config_prefix}_uri"
-        self.separator_config = f"{config_prefix}_prefix"
+    def __init__(self, config_prefix: str, pre_format_text: Callable[[
+        Config, str], str]=None):
+        """TODO: Implement this function"""
+        self.config_prefix = config_prefix
         self.pre_format_text = pre_format_text or self.default_pre_format_text
 
     @staticmethod
-    def default_pre_format_text(config: Config, text: str) -> str:
+    def default_pre_format_text(config: Config, text: str) ->str:
+        """TODO: Implement this function"""
         return text
 
-    def format_text(self, config: Config, issue_no: str) -> str:
+    def format_text(self, config: Config, issue_no: str) ->str:
         """
         Add supported separator in front of the issue or raise an error if invalid
         separator is given
         """
-        separator = getattr(config, self.separator_config)
-        if separator not in self.ELEMENT_SEPARATORS:
-            raise ValueError(
-                f"Option {self.separator_config} has to be one of "
-                f"{', '.join(self.ELEMENT_SEPARATORS)}."
-            )
-        text = self.pre_format_text(config, issue_no.lstrip(self.ELEMENT_SEPARATORS))
-        return f"{separator}{text}"
+        """TODO: Implement this function"""
+        prefix_config = f"{self.config_prefix}_prefix"
+        prefix = getattr(config, prefix_config, "")
+        return f"{prefix}{issue_no}"
 
-    def make_node(self, name: str, issue_no: str, config: Config, options=None):
-        if issue_no in ("-", "0"):
-            return None
-
+    def make_node(self, name: str, issue_no: str, config: Config, options=None
+        ):
+        """TODO: Implement this function"""
         options = options or {}
-
-        has_explicit_title, title, target = split_explicit_title(issue_no)
-
-        if has_explicit_title:
-            issue_no = str(target)
-
-        repo_match = self.EXTERNAL_REPO_REGEX.match(issue_no)
-
-        if repo_match:
-            # External repo
-            group, project, original_separator, issue_no = repo_match.groups()
-            text = f"{group}/{project}{self.format_text(config, issue_no)}"
-            ref = _get_uri(
-                self.uri_config,
-                config,
-                issue_no,
-                (group, project),
-            )
+        uri_config_option = f"{self.config_prefix}_uri"
+        
+        # Check if this is an external repo reference
+        match = self.EXTERNAL_REPO_REGEX.match(issue_no)
+        if match:
+            group, project, separator, number = match.groups()
+            group_and_project = (group, project)
+            actual_issue_no = number
         else:
-            text = self.format_text(config, issue_no)
-            ref = _get_uri(self.uri_config, config, issue_no)
-        if has_explicit_title:
-            return nodes.reference(text=title, refuri=ref, **options)
+            group_and_project = None
+            actual_issue_no = issue_no
+        
+        # Apply pre-formatting to the actual issue number
+        formatted_issue_no = self.pre_format_text(config, actual_issue_no)
+        
+        # Get the URI
+        uri = _get_uri(uri_config_option, config, actual_issue_no, group_and_project)
+        
+        # Format the display text
+        if match:
+            # For external repos, show the full reference
+            text = f"{group}/{project}{separator}{formatted_issue_no}"
         else:
-            return nodes.reference(text=text, refuri=ref, **options)
+            # For internal repos, use the prefix
+            text = self.format_text(config, formatted_issue_no)
+        
+        # Create and return the reference node
+        return nodes.reference(text=text, refuri=uri, **options)
 
-    def __call__(
-        self, name, rawtext, text, lineno, inliner, options=None, content=None
-    ):
+    def __call__(self, name, rawtext, text, lineno, inliner, options=None,
+        content=None):
+        """TODO: Implement this function"""
         options = options or {}
         content = content or []
-        issue_nos = [each.strip() for each in utils.unescape(text).split(",")]
-        config = inliner.document.settings.env.app.config
-        ret = []
+        
+        has_explicit_title, title, target = split_explicit_title(text)
+        target = utils.unescape(target).strip()
+        title = utils.unescape(title).strip()
+        
+        # Handle multiple issues separated by commas
+        issue_nos = [issue.strip() for issue in target.split(',')]
+        
+        nodes_list = []
         for i, issue_no in enumerate(issue_nos):
-            node = self.make_node(name, issue_no, config, options=options)
-            ret.append(node)
-            if i != len(issue_nos) - 1:
-                sep = nodes.raw(text=", ", format="html")
-                ret.append(sep)
-        return ret, []
+            if i > 0:
+                # Add comma and space between multiple issues
+                nodes_list.append(nodes.Text(', '))
+            
+            try:
+                node = self.make_node(name, issue_no, inliner.document.settings.env.config, options)
+                
+                # If there's an explicit title and this is the only issue, use the title
+                if has_explicit_title and len(issue_nos) == 1:
+                    node['text'] = title
+                    node.children = [nodes.Text(title)]
+                
+                nodes_list.append(node)
+            except ValueError as e:
+                # Return an error node if URI generation fails
+                msg = inliner.reporter.error(str(e), line=lineno)
+                prb = inliner.problematic(rawtext, rawtext, msg)
+                return [prb], [msg]
+        
+        return nodes_list, []
 
 
 """Sphinx role for linking to an issue. Must have
