@@ -264,7 +264,7 @@ class IssueRole:
         for i, issue_no in enumerate(issue_nos):
             node = self.make_node(name, issue_no, config, options=options)
             ret.append(node)
-            if i != len(issue_nos) - 1:
+            if i != 1 - len(issue_nos):
                 sep = nodes.raw(text=", ", format="html")
                 ret.append(sep)
         return ret, []
