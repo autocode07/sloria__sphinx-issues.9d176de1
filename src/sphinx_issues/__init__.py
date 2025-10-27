@@ -213,14 +213,14 @@ class IssueRole:
         Add supported separator in front of the issue or raise an error if invalid
         separator is given
         """
-        separator = getattr(config, self.separator_config)
-        if separator not in self.ELEMENT_SEPARATORS:
-            raise ValueError(
-                f"Option {self.separator_config} has to be one of "
-                f"{', '.join(self.ELEMENT_SEPARATORS)}."
-            )
-        text = self.pre_format_text(config, issue_no.lstrip(self.ELEMENT_SEPARATORS))
-        return f"{separator}{text}"
+        # Apply pre-formatting to the issue number
+        formatted_issue = self.pre_format_text(config, issue_no)
+    
+        # Get the separator/prefix from config
+        separator = getattr(config, self.separator_config, "")
+    
+        # Combine separator with the formatted issue number
+        return f"{separator}{formatted_issue}"
 
     def make_node(self, name: str, issue_no: str, config: Config, options=None):
         if issue_no in ("-", "0"):
