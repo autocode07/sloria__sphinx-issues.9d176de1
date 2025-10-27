@@ -76,12 +76,14 @@ def _get_placeholder(uri_config_option: str) -> str:
     """
     Get the placeholder from the uri_config_option
     """
-    try:
-        # i.e. issues_pr_uri -> pr
-        return uri_config_option[:-4].split("_", maxsplit=1)[1]
-    except IndexError:
-        # issues_uri -> issue
-        return uri_config_option[:-5]
+    if uri_config_option == "issues_uri":
+        return "issue"
+    elif uri_config_option.startswith("issues_") and uri_config_option.endswith("_uri"):
+        # Extract the middle part between "issues_" and "_uri"
+        return uri_config_option[7:-4]  # Remove "issues_" (7 chars) and "_uri" (4 chars)
+    else:
+        # Fallback for any other format
+        return uri_config_option.replace("_uri", "").replace("issues_", "")
 
 
 def _get_uri_template(
