@@ -195,11 +195,10 @@ class IssueRole:
 
     EXTERNAL_REPO_REGEX = re.compile(rf"^(\w+)/(.+)([{ELEMENT_SEPARATORS}])([\w]+)$")
 
-    def __init__(
-        self,
-        config_prefix: str,
-        pre_format_text: Callable[[Config, str], str] = None,
-    ):
+    def __init__(self, config_prefix: str, pre_format_text: Callable[[Config,
+        str], str]=None):
+        """TODO: Implement this function"""
+        self.config_prefix = config_prefix
         self.uri_config = f"{config_prefix}_uri"
         self.separator_config = f"{config_prefix}_prefix"
         self.pre_format_text = pre_format_text or self.default_pre_format_text
