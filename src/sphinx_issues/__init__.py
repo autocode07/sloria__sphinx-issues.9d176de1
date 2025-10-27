@@ -195,18 +195,21 @@ class IssueRole:
 
     EXTERNAL_REPO_REGEX = re.compile(rf"^(\w+)/(.+)([{ELEMENT_SEPARATORS}])([\w]+)$")
 
-    def __init__(
-        self,
-        config_prefix: str,
-        pre_format_text: Callable[[Config, str], str] = None,
+    def __call__(
+        self, name, rawtext, text, lineno, inliner, options=None, content=None
     ):
-        self.uri_config = f"{config_prefix}_uri"
-        self.separator_config = f"{config_prefix}_prefix"
-        self.pre_format_text = pre_format_text or self.default_pre_format_text
-
-    @staticmethod
-    def default_pre_format_text(config: Config, text: str) -> str:
-        return text
+        options = options or {}
+        content = content or []
+        issue_nos = [each.strip() for each in utils.unescape(text).split(",")]
+        config = inliner.document.settings.env.app.config
+        ret = []
+        for i, issue_no in enumerate(issue_nos):
+            node = self.make_node(name, issue_no, config, options=options)
+            ret.append(node)
+            if i != len(issue_nos) - 1:
+                sep = nodes.raw(text=", ", format="html")
+                ret.append(sep)
+        return ret, []
 
     def format_text(self, config: Config, issue_no: str) -> str:
         """
@@ -221,6 +224,19 @@ class IssueRole:
             )
         text = self.pre_format_text(config, issue_no.lstrip(self.ELEMENT_SEPARATORS))
         return f"{separator}{text}"
+
+    def __init__(
+        self,
+        config_prefix: str,
+        pre_format_text: Callable[[Config, str], str] = None,
+    ):
+        self.uri_config = f"{config_prefix}_uri"
+        self.separator_config = f"{config_prefix}_prefix"
+        self.pre_format_text = pre_format_text or self.default_pre_format_text
+
+    @staticmethod
+    def default_pre_format_text(config: Config, text: str) -> str:
+        return text
 
     def make_node(self, name: str, issue_no: str, config: Config, options=None):
         if issue_no in ("-", "0"):
@@ -252,22 +268,6 @@ class IssueRole:
             return nodes.reference(text=title, refuri=ref, **options)
         else:
             return nodes.reference(text=text, refuri=ref, **options)
-
-    def __call__(
-        self, name, rawtext, text, lineno, inliner, options=None, content=None
-    ):
-        options = options or {}
-        content = content or []
-        issue_nos = [each.strip() for each in utils.unescape(text).split(",")]
-        config = inliner.document.settings.env.app.config
-        ret = []
-        for i, issue_no in enumerate(issue_nos):
-            node = self.make_node(name, issue_no, config, options=options)
-            ret.append(node)
-            if i != len(issue_nos) - 1:
-                sep = nodes.raw(text=", ", format="html")
-                ret.append(sep)
-        return ret, []
 
 
 """Sphinx role for linking to an issue. Must have
