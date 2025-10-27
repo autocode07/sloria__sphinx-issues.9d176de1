@@ -253,21 +253,31 @@ class IssueRole:
         else:
             return nodes.reference(text=text, refuri=ref, **options)
 
-    def __call__(
-        self, name, rawtext, text, lineno, inliner, options=None, content=None
-    ):
+    def __call__(self, name, rawtext, text, lineno, inliner, options=None,
+        content=None):
+        """TODO: Implement this function"""
         options = options or {}
         content = content or []
-        issue_nos = [each.strip() for each in utils.unescape(text).split(",")]
-        config = inliner.document.settings.env.app.config
-        ret = []
-        for i, issue_no in enumerate(issue_nos):
-            node = self.make_node(name, issue_no, config, options=options)
-            ret.append(node)
-            if i != len(issue_nos) - 1:
-                sep = nodes.raw(text=", ", format="html")
-                ret.append(sep)
-        return ret, []
+        config = inliner.document.settings.env.config
+    
+        nodes_list = []
+    
+        # Split by comma to handle multiple issues/PRs/commits/users
+        for item in text.split(','):
+            item = item.strip()
+            if not item:
+                continue
+            
+            try:
+                node = self.make_node(name, item, config, options)
+                if node is not None:
+                    nodes_list.append(node)
+            except ValueError as e:
+                msg = inliner.reporter.error(str(e), line=lineno)
+                prb = inliner.problematic(rawtext, rawtext, msg)
+                return [prb], [msg]
+    
+        return nodes_list, []
 
 
 """Sphinx role for linking to an issue. Must have
