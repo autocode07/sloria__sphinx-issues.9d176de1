@@ -50,15 +50,6 @@ def _get_default_group_and_project(
 
     if group_and_project:
         assert isinstance(group_and_project, str)
-        try:
-            group, project = group_and_project.split("/", maxsplit=1)
-            return group, project
-        except ValueError as e:
-            raise ValueError(
-                "`issues_github_path` or `issues_default_group_project` needs to "
-                "define a value in the form of `<group or user>/<project>` "
-                f"but `{config}` was given."
-            ) from e
 
     # If group and project was not set, we need to look for it within the github url
     # for backward compatibility
