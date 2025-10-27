@@ -179,7 +179,6 @@ def cwe_role(name, rawtext, text, lineno, inliner, options=None, content=None):
     target = utils.unescape(target).strip()
     title = utils.unescape(title).strip()
     number = target[4:]
-    ref = f"https://cwe.mitre.org/data/definitions/{number}.html"
     text = title if has_explicit_title else target
     link = nodes.reference(text=text, refuri=ref, **options)
     return [link], []
