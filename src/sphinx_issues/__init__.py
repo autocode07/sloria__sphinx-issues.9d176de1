@@ -153,16 +153,6 @@ def _get_uri(
         # If not defined by call use the default if given
         (url_vars["group"], url_vars["project"]) = config_group_and_project
 
-    try:
-        return format_string.format(**url_vars)
-    except (NameError, KeyError) as e:
-        # The format string was checked before, that it contains no additional not
-        # supported placeholders. So this occur
-        raise ValueError(
-            f"The `{uri_config_option}` format `{format_string}` requires a "
-            f"group/project to be defined in `issues_default_group_project`."
-        ) from e
-
 
 def cwe_role(name, rawtext, text, lineno, inliner, options=None, content=None):
     """Sphinx role for linking to a CWE on https://cwe.mitre.org.
