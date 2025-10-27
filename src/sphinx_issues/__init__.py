@@ -294,7 +294,8 @@ pr_role = IssueRole(
 
 
 def format_commit_text(config, sha):
-    return sha[:7]
+    """TODO: Implement this function"""
+    pass
 
 
 """Sphinx role for linking to a commit. Must have
