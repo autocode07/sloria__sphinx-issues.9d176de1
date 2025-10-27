@@ -16,16 +16,19 @@ def cve_role(name, rawtext, text, lineno, inliner, options=None, content=None):
         :cve:`CVE-2018-17175`
 
     """
-    options = options or {}
-    content = content or []
-    has_explicit_title, title, target = split_explicit_title(text)
-
-    target = utils.unescape(target).strip()
-    title = utils.unescape(title).strip()
-    ref = f"https://cve.mitre.org/cgi-bin/cvename.cgi?name={target}"
-    text = title if has_explicit_title else target
-    link = nodes.reference(text=text, refuri=ref, **options)
-    return [link], []
+    from docutils import nodes
+    
+    # Clean up the text (remove any extra whitespace)
+    cve_id = text.strip()
+    
+    # Create the URL for the CVE
+    url = f"https://cve.mitre.org/cgi-bin/cvename.cgi?name={cve_id}"
+    
+    # Create a reference node
+    ref_node = nodes.reference(rawtext, cve_id, refuri=url, **options or {})
+    
+    # Return the node and any messages (empty list for messages)
+    return [ref_node], []
 
 
 GITHUB_USER_RE = re.compile("^https://github.com/([^/]+)/([^/]+)/.*")
