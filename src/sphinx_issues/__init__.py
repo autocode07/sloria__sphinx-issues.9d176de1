@@ -84,10 +84,7 @@ def _get_placeholder(uri_config_option: str) -> str:
         return uri_config_option[:-5]
 
 
-def _get_uri_template(
-    config: Config,
-    uri_config_option: str,
-) -> str:
+def _get_uri_template(config: Config, uri_config_option: str) -> str:
     """
     Get a URL format template that can be filled with user information based
     on the given configuration
@@ -110,20 +107,32 @@ def _get_uri_template(
     Raises:
          - ValueError if the given uri contains an invalid placeholder
     """
-    format_string = str(getattr(config, uri_config_option))
+    # Get the URI template from config
+    uri_template = getattr(config, uri_config_option)
+    
+    # Get the placeholder type (issue, pr, commit, user, etc.)
     placeholder = _get_placeholder(uri_config_option)
-
-    result = format_string.replace(f"{{{placeholder}}}", "{n}")
-
-    try:
-        result.format(project="", group="", n="")
-    except (NameError, KeyError) as e:
+    
+    # Replace the specific placeholder with the standardized {n}
+    uri_template = uri_template.replace(f"{{{placeholder}}}", "{n}")
+    
+    # Validate that only allowed placeholders are present
+    # Extract all placeholders from the template
+    import re
+    placeholders = set(re.findall(r'\{(\w+)\}', uri_template))
+    
+    # Define allowed placeholders
+    allowed_placeholders = {'n', 'group', 'project'}
+    
+    # Check for invalid placeholders
+    invalid_placeholders = placeholders - allowed_placeholders
+    if invalid_placeholders:
         raise ValueError(
-            f"The `{uri_config_option}` option contains invalid placeholders. "
-            f"Only {{group}}, {{projects}} and {{{placeholder}}} are allowed."
-            f'Invalid format string: "{format_string}".'
-        ) from e
-    return result
+            f"Invalid placeholder(s) in {uri_config_option}: {', '.join(invalid_placeholders)}. "
+            f"Allowed placeholders are: {', '.join(allowed_placeholders)}"
+        )
+    
+    return uri_template
 
 
 def _get_uri(
